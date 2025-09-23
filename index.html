@@ -200,23 +200,27 @@
     function renderRanking(){
       const container=document.getElementById("ranking");
       container.innerHTML="";
+
+      // 難易度ごとに絞り込み
+      const filtered = recordsArray.filter(r => r.size === gridSize);
+
       if(currentTab==="overall"){
-        const top5=recordsArray.slice().sort((a,b)=>a.time-b.time).slice(0,5);
+        const top5 = filtered.slice().sort((a,b)=>a.time-b.time).slice(0,5);
         top5.forEach((r,i)=>container.innerHTML+=`<div class="record-list">${i+1}位 ${r.time}秒 ${r.nickname} (${r.grade} ${r.gender})</div>`);
       } else if(currentTab==="grade"){
         ["1年","2年"].forEach(gr=>{
           container.innerHTML+=`<b>◆${gr}</b><br>`;
-          const arr=recordsArray.filter(r=>r.grade===gr).sort((a,b)=>a.time-b.time).slice(0,5);
+          const arr = filtered.filter(r=>r.grade===gr).sort((a,b)=>a.time-b.time).slice(0,5);
           arr.forEach((r,i)=>container.innerHTML+=`<div class="record-list">${i+1}位 ${r.time}秒 ${r.nickname} (${r.gender})</div>`);
         });
       } else if(currentTab==="gender"){
         ["男子","女子"].forEach(g=>{
           container.innerHTML+=`<b>◆${g}</b><br>`;
-          const arr=recordsArray.filter(r=>r.gender===g).sort((a,b)=>a.time-b.time).slice(0,5);
+          const arr = filtered.filter(r=>r.gender===g).sort((a,b)=>a.time-b.time).slice(0,5);
           arr.forEach((r,i)=>container.innerHTML+=`<div class="record-list">${i+1}位 ${r.time}秒 ${r.nickname} (${r.grade})</div>`);
         });
       } else if(currentTab==="all"){
-        const arr=recordsArray.slice().sort((a,b)=>a.date-b.date);
+        const arr = filtered.slice().sort((a,b)=>a.date-b.date);
         arr.forEach((r,i)=>container.innerHTML+=`<div class="record-list">${i+1}位 ${r.time}秒 ${r.nickname} (${r.grade} ${r.gender})</div>`);
       }
     }
