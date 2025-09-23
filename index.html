@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>周辺視野トレーニング（ランキング版）</title>
+  <title>周辺視野トレーニング（開始ボタン表示版）</title>
   <style>
     body { font-family: sans-serif; text-align: center; margin: 10px; }
     #controls { margin-bottom: 10px; }
@@ -25,13 +25,13 @@
 
   <div id="controls">
     <label for="size">難易度:</label>
-    <select id="size" onchange="resetGrid()">
+    <select id="size">
       <option value="4">4x4</option>
       <option value="5" selected>5x5</option>
       <option value="6">6x6</option>
     </select>
     <button onclick="resetGrid()">リセット</button>
-    <button onclick="startTimer()">開始</button>
+    <button onclick="startGame()">開始</button>
     <button onclick="stopTimer()">終了</button>
   </div>
 
@@ -90,6 +90,7 @@
     let gridSize=5;
     let lastElapsed=0;
     let recordsArray=[];
+    let isGameStarted=false;
 
     function generateNumbers(totalCount){
       const numbers=Array.from({length:totalCount},(_,i)=>i+1);
@@ -107,10 +108,19 @@
       grid.style.display="grid";
       grid.style.gridTemplateColumns=`repeat(${gridSize},60px)`;
       grid.style.gridAutoRows=`60px`;
+      currentNumber=1;
+      stopTimer();
+      document.getElementById("timer").textContent="経過時間: 0.0 秒";
+      isGameStarted=false;
+    }
 
+    function startGame(){
+      if(isGameStarted) return;
+      gridSize=parseInt(document.getElementById("size").value);
+      const grid=document.getElementById("grid");
+      grid.innerHTML="";
       const numbers=generateNumbers(gridSize*gridSize);
       currentNumber=1;
-
       numbers.forEach(num=>{
         const cell=document.createElement("div");
         cell.className="cell";
@@ -118,9 +128,8 @@
         cell.addEventListener("click",()=>checkNumber(cell,num));
         grid.appendChild(cell);
       });
-
-      stopTimer();
-      document.getElementById("timer").textContent="経過時間: 0.0 秒";
+      startTimer();
+      isGameStarted=true;
     }
 
     function checkNumber(cell,num){
@@ -213,7 +222,7 @@
 
     window.submitRecord=submitRecord;
     window.resetGrid=resetGrid;
-    window.startTimer=startTimer;
+    window.startGame=startGame;
     window.stopTimer=stopTimer;
     window.switchTab=switchTab;
 
