@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>周辺視野トレーニング（正方形セル・レスポンシブ版）</title>
+  <title>周辺視野トレーニング（レスポンシブ完全版）</title>
   <style>
     body { font-family: sans-serif; text-align: center; margin: 10px; }
     #controls { margin-bottom: 10px; }
@@ -15,6 +14,7 @@
       margin: 10px auto; 
       width: 95vw; 
       max-width: 600px; 
+      grid-template-columns: repeat(var(--grid-size), 1fr);
     }
     .cell { 
       display: flex; 
@@ -24,7 +24,6 @@
       border: 1px solid #ccc; 
       font-weight: bold; 
       cursor: pointer; 
-      aspect-ratio: 1 / 1; /* 正方形固定 */
     }
     #timer { font-size: 18px; margin: 10px; }
     #ranking { margin-top: 15px; text-align: left; display: inline-block; width: 95%; max-width: 500px; }
@@ -116,9 +115,21 @@
       return numbers;
     }
 
+    function adjustCellSizes() {
+      const grid = document.getElementById("grid");
+      const cells = grid.querySelectorAll(".cell");
+      const gridWidth = grid.clientWidth;
+      const cellSize = (gridWidth - (gridSize-1)*5) / gridSize; // gap考慮
+      cells.forEach(cell => {
+        cell.style.height = `${cellSize}px`;
+        cell.style.fontSize = `${Math.min(80, cellSize*0.5)}px`;
+      });
+    }
+
     function resetGrid(){
       gridSize=parseInt(document.getElementById("size").value);
       const grid=document.getElementById("grid");
+      grid.style.setProperty('--grid-size', gridSize);
       grid.innerHTML="";
       grid.style.display="grid";
       grid.style.gridTemplateColumns=`repeat(${gridSize}, 1fr)`; 
@@ -126,12 +137,14 @@
       stopTimer();
       document.getElementById("timer").textContent="経過時間: 0.0 秒";
       isGameStarted=false;
+      adjustCellSizes();
     }
 
     function startGame(){
       if(isGameStarted) return;
       gridSize=parseInt(document.getElementById("size").value);
       const grid=document.getElementById("grid");
+      grid.style.setProperty('--grid-size', gridSize);
       grid.innerHTML="";
       const numbers=generateNumbers(gridSize*gridSize);
       currentNumber=1;
@@ -140,11 +153,11 @@
         const cell=document.createElement("div");
         cell.className="cell";
         cell.textContent=num;
-        cell.style.fontSize=`${Math.floor(200/gridSize)}%`;
         cell.addEventListener("click",()=>checkNumber(cell,num));
         grid.appendChild(cell);
       });
 
+      adjustCellSizes();
       startTimer();
       isGameStarted=true;
     }
@@ -245,6 +258,7 @@
 
     resetGrid();
     loadRecords();
+    window.addEventListener("resize", adjustCellSizes);
   </script>
 </body>
 </html>
