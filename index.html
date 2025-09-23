@@ -1,14 +1,31 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>周辺視野トレーニング（レスポンシブ版）</title>
+  <title>周辺視野トレーニング（正方形セル・レスポンシブ版）</title>
   <style>
     body { font-family: sans-serif; text-align: center; margin: 10px; }
     #controls { margin-bottom: 10px; }
-    #grid { display: grid; gap: 5px; justify-content: center; margin: 10px auto; width: 95vw; max-width: 600px; }
-    .cell { display: flex; align-items: center; justify-content: center; background: #f0f0f0; border: 1px solid #ccc; font-weight: bold; cursor: pointer; }
+    #grid { 
+      display: grid; 
+      gap: 5px; 
+      justify-content: center; 
+      margin: 10px auto; 
+      width: 95vw; 
+      max-width: 600px; 
+    }
+    .cell { 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      background: #f0f0f0; 
+      border: 1px solid #ccc; 
+      font-weight: bold; 
+      cursor: pointer; 
+      aspect-ratio: 1 / 1; /* 正方形固定 */
+    }
     #timer { font-size: 18px; margin: 10px; }
     #ranking { margin-top: 15px; text-align: left; display: inline-block; width: 95%; max-width: 500px; }
     .tab-btn { margin: 3px; padding: 5px 10px; cursor: pointer; border: 1px solid #aaa; border-radius: 5px; background: #eee; }
@@ -118,15 +135,12 @@
       grid.innerHTML="";
       const numbers=generateNumbers(gridSize*gridSize);
       currentNumber=1;
-      const cellSize=Math.floor((grid.clientWidth - (gridSize-1)*5)/gridSize); // セル幅計算
 
       numbers.forEach(num=>{
         const cell=document.createElement("div");
         cell.className="cell";
         cell.textContent=num;
-        cell.style.width=`${cellSize}px`;
-        cell.style.height=`${cellSize}px`;
-        cell.style.fontSize=`${Math.floor(cellSize*0.5)}px`;
+        cell.style.fontSize=`${Math.floor(200/gridSize)}%`;
         cell.addEventListener("click",()=>checkNumber(cell,num));
         grid.appendChild(cell);
       });
