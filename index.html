@@ -1,230 +1,157 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>周辺視野トレーニング（ランキング版）</title>
-  <style>
-    body { font-family: sans-serif; text-align: center; margin: 10px; }
-    #controls { margin-bottom: 10px; }
-    #grid { display: grid; gap: 5px; justify-content: center; margin: 10px auto; }
-    .cell { width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; border: 1px solid #ccc; font-size: 20px; font-weight: bold; cursor: pointer; }
-    #timer { font-size: 18px; margin: 10px; }
-    #ranking { margin-top: 15px; text-align: left; display: inline-block; width: 95%; max-width: 500px; }
-    .tab-btn { margin: 3px; padding: 5px 10px; cursor: pointer; border: 1px solid #aaa; border-radius: 5px; background: #eee; }
-    .tab-btn.active { background: #ddd; font-weight: bold; }
-    .record-list { margin: 5px 0; }
-    #formOverlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); display:flex; align-items:center; justify-content:center; display:none; }
-    #recordForm { background:#fff; padding:20px; border-radius:10px; text-align:left; }
-    #recordForm input, #recordForm select { margin:5px 0; width:100%; padding:5px; }
-    #recordForm button { margin-top:10px; padding:5px 10px; }
-  </style>
-</head>
-<body>
-  <h1>周辺視野トレーニング</h1>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+  import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-database.js";
 
-  <div id="controls">
-    <label for="size">難易度:</label>
-    <select id="size" onchange="resetGrid()">
-      <option value="4">4x4</option>
-      <option value="5" selected>5x5</option>
-      <option value="6">6x6</option>
-    </select>
-    <button onclick="resetGrid()">リセット</button>
-    <button onclick="startTimer()">開始</button>
-    <button onclick="stopTimer()">終了</button>
-  </div>
+  const firebaseConfig = {
+    apiKey: "AIzaSyC0nSdTeNGg_bvE1dt0NtQqmlhqFFBg-l4",
+    authDomain: "siyaapp-7ed6b.firebaseapp.com",
+    projectId: "siyaapp-7ed6b",
+    storageBucket: "siyaapp-7ed6b.firebasestorage.app",
+    messagingSenderId: "178747943048",
+    appId: "1:178747943048:web:8e4f0fab45d4c7e08f573d",
+    measurementId: "G-91XZE0D0C6"
+  };
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
 
-  <div id="timer">経過時間: 0.0 秒</div>
+  let startTime=null;
+  let timerInterval=null;
+  let currentNumber=1;
+  let gridSize=5;
+  let lastElapsed=0;
+  let recordsArray=[]; // すべての記録
 
-  <div id="grid"></div>
+  function generateNumbers(totalCount){
+    const numbers=Array.from({length:totalCount},(_,i)=>i+1);
+    for(let i=numbers.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [numbers[i],numbers[j]]=[numbers[j],numbers[i]];
+    }
+    return numbers;
+  }
 
-  <!-- ランキングタブ -->
-  <div id="rankingTabs">
-    <button class="tab-btn active" onclick="switchTab('overall')">全体</button>
-    <button class="tab-btn" onclick="switchTab('grade')">学年</button>
-    <button class="tab-btn" onclick="switchTab('gender')">性別</button>
-    <button class="tab-btn" onclick="switchTab('all')">全員</button>
-  </div>
+  function resetGrid(){
+    gridSize=parseInt(document.getElementById("size").value);
+    const grid=document.getElementById("grid");
+    grid.innerHTML="";
+    grid.style.display="grid";
+    grid.style.gridTemplateColumns=`repeat(${gridSize},60px)`;
+    grid.style.gridAutoRows=`60px`;
 
-  <div id="ranking"></div>
+    const numbers=generateNumbers(gridSize*gridSize);
+    currentNumber=1;
 
-  <!-- 入力フォームオーバーレイ -->
-  <div id="formOverlay">
-    <div id="recordForm">
-      <h3>クリアおめでとう！</h3>
-      <label>ニックネーム</label>
-      <input type="text" id="nickname" placeholder="例: Taro">
-      <label>性別</label>
-      <select id="gender">
-        <option value="男子">男子</option>
-        <option value="女子">女子</option>
-      </select>
-      <label>学年</label>
-      <select id="grade">
-        <option value="1年">1年</option>
-        <option value="2年">2年</option>
-      </select>
-      <button onclick="submitRecord()">送信</button>
-    </div>
-  </div>
+    numbers.forEach(num=>{
+      const cell=document.createElement("div");
+      cell.className="cell";
+      cell.textContent=num;
+      cell.addEventListener("click",()=>checkNumber(cell,num));
+      grid.appendChild(cell);
+    });
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
-    import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-database.js";
+    stopTimer();
+    document.getElementById("timer").textContent="経過時間: 0.0 秒";
+  }
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyC0nSdTeNGg_bvE1dt0NtQqmlhqFFBg-l4",
-      authDomain: "siyaapp-7ed6b.firebaseapp.com",
-      projectId: "siyaapp-7ed6b",
-      storageBucket: "siyaapp-7ed6b.firebasestorage.app",
-      messagingSenderId: "178747943048",
-      appId: "1:178747943048:web:8e4f0fab45d4c7e08f573d",
-      measurementId: "G-91XZE0D0C6"
-    };
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-
-    // ===== ゲーム本体 =====
-    let startTime = null;
-    let timerInterval = null;
-    let currentNumber = 1;
-    let gridSize = 5;
-    let lastElapsed = 0;
-
-    function generateNumbers(totalCount) {
-      const numbers = Array.from({length: totalCount}, (_, i)=>i+1);
-      for (let i=numbers.length-1;i>0;i--){
-        const j=Math.floor(Math.random()*(i+1));
-        [numbers[i], numbers[j]]=[numbers[j],numbers[i]];
+  function checkNumber(cell,num){
+    if(num===currentNumber){
+      cell.style.background="lightgreen";
+      currentNumber++;
+      if(currentNumber>gridSize*gridSize){
+        stopTimer();
+        lastElapsed=((Date.now()-startTime)/1000).toFixed(1);
+        showForm();
       }
-      return numbers;
+    }else{
+      cell.style.background="lightcoral";
     }
+  }
 
-    function resetGrid(){
-      gridSize=parseInt(document.getElementById("size").value);
-      const grid=document.getElementById("grid");
-      grid.innerHTML="";
-      
-      // 横列固定＆行の高さ固定
-      grid.style.display="grid";
-      grid.style.gridTemplateColumns = `repeat(${gridSize}, 60px)`;
-      grid.style.gridAutoRows = `60px`;
+  function startTimer(){
+    if(timerInterval) clearInterval(timerInterval);
+    startTime=Date.now();
+    timerInterval=setInterval(()=>{
+      const elapsed=((Date.now()-startTime)/1000).toFixed(1);
+      document.getElementById("timer").textContent=`経過時間: ${elapsed} 秒`;
+    },100);
+  }
 
-      const numbers = generateNumbers(gridSize*gridSize); // 縦横合わせて数字生成
-      currentNumber = 1;
+  function stopTimer(){
+    if(timerInterval) clearInterval(timerInterval);
+    timerInterval=null;
+  }
 
-      numbers.forEach(num=>{
-        const cell = document.createElement("div");
-        cell.className = "cell";
-        cell.textContent = num;
-        cell.addEventListener("click", ()=>checkNumber(cell,num));
-        grid.appendChild(cell);
-      });
+  function showForm(){
+    document.getElementById("formOverlay").style.display="flex";
+  }
 
-      stopTimer();
-      document.getElementById("timer").textContent = "経過時間: 0.0 秒";
-    }
-
-    function checkNumber(cell,num){
-      if(num===currentNumber){
-        cell.style.background="lightgreen";
-        currentNumber++;
-        if(currentNumber>gridSize*gridSize){
-          stopTimer();
-          lastElapsed=((Date.now()-startTime)/1000).toFixed(1);
-          showForm();
-        }
-      } else {
-        cell.style.background="lightcoral";
-      }
-    }
-
-    function startTimer(){
-      if(timerInterval) clearInterval(timerInterval);
-      startTime=Date.now();
-      timerInterval=setInterval(()=>{
-        const elapsed=((Date.now()-startTime)/1000).toFixed(1);
-        document.getElementById("timer").textContent=`経過時間: ${elapsed} 秒`;
-      },100);
-    }
-
-    function stopTimer(){
-      if(timerInterval) clearInterval(timerInterval);
-      timerInterval=null;
-    }
-
-    // ===== フォーム関連 =====
-    function showForm(){
-      document.getElementById("formOverlay").style.display="flex";
-    }
-    function submitRecord(){
-      const nickname=document.getElementById("nickname").value.trim();
-      const gender=document.getElementById("gender").value;
-      const grade=document.getElementById("grade").value;
-      if(!nickname){ alert("ニックネームを入力してください"); return; }
-      const record={ nickname, gender, grade, time: parseFloat(lastElapsed), size:gridSize, date:Date.now() };
-      push(ref(db,"records"),record);
-      document.getElementById("formOverlay").style.display="none";
-      document.getElementById("nickname").value="";
-      loadRecords(); // 更新
-      resetGrid();
-    }
-
-    // ===== ランキング関連 =====
-    let currentTab="overall";
-    function switchTab(tab){
-      currentTab=tab;
-      document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
-      document.querySelector(`.tab-btn[onclick="switchTab('${tab}')"]`).classList.add("active");
-      renderRanking();
-    }
-
-    let recordsArray=[];
-    function loadRecords(){
-      const recordsRef=ref(db,"records");
-      onValue(recordsRef,(snapshot)=>{
-        const data=snapshot.val()||{};
-        recordsArray=Object.entries(data).map(([id,val])=>({id,...val}));
-        renderRanking();
-      });
-    }
-
-    function renderRanking(){
-      const container=document.getElementById("ranking");
-      container.innerHTML="";
-      if(currentTab==="overall"){
-        const top5=recordsArray.slice().sort((a,b)=>a.time-b.time).slice(0,5);
-        top5.forEach((r,i)=>container.innerHTML+=`<div class="record-list">${i+1}位 ${r.time}秒 ${r.nickname} (${r.grade} ${r.gender})</div>`);
-      } else if(currentTab==="grade"){
-        ["1年","2年"].forEach(gr=>{
-          container.innerHTML+=`<b>◆${gr}</b><br>`;
-          const arr=recordsArray.filter(r=>r.grade===gr).sort((a,b)=>a.time-b.time).slice(0,5);
-          arr.forEach((r,i)=>container.innerHTML+=`<div class="record-list">${i+1}位 ${r.time}秒 ${r.nickname} (${r.gender})</div>`);
-        });
-      } else if(currentTab==="gender"){
-        ["男子","女子"].forEach(g=>{
-          container.innerHTML+=`<b>◆${g}</b><br>`;
-          const arr=recordsArray.filter(r=>r.gender===g).sort((a,b)=>a.time-b.time).slice(0,5);
-          arr.forEach((r,i)=>container.innerHTML+=`<div class="record-list">${i+1}位 ${r.time}秒 ${r.nickname} (${r.grade})</div>`);
-        });
-      } else if(currentTab==="all"){
-        const arr=recordsArray.slice().sort((a,b)=>a.date-b.date);
-        arr.forEach((r,i)=>container.innerHTML+=`<div class="record-list">${i+1}位 ${r.time}秒 ${r.nickname} (${r.grade} ${r.gender})</div>`);
-      }
-    }
-
-    // ===== グローバルに出す =====
-    window.submitRecord = submitRecord;
-    window.resetGrid = resetGrid;
-    window.startTimer = startTimer;
-    window.stopTimer = stopTimer;
-    window.switchTab = switchTab;
-
-    // 初期化
-    resetGrid();
+  function submitRecord(){
+    const nickname=document.getElementById("nickname").value.trim();
+    const gender=document.getElementById("gender").value;
+    const grade=document.getElementById("grade").value;
+    if(!nickname){ alert("ニックネームを入力してください"); return; }
+    const record={ nickname, gender, grade, time: parseFloat(lastElapsed), size:gridSize, date:Date.now() };
+    push(ref(db,"records"),record);
+    document.getElementById("formOverlay").style.display="none";
+    document.getElementById("nickname").value="";
     loadRecords();
+    resetGrid();
+  }
 
-  </script>
-</body>
-</html>
+  // ===== ランキング関連 =====
+  let currentTab="overall";
+  function switchTab(tab){
+    currentTab=tab;
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    document.querySelector(`.tab-btn[onclick="switchTab('${tab}')"]`).classList.add("active");
+    renderRanking();
+  }
+
+  function loadRecords(){
+    const recordsRef=ref(db,"records");
+    onValue(recordsRef,(snapshot)=>{
+      const data=snapshot.val()||{};
+      recordsArray=Object.entries(data).map(([id,val])=>({id,...val}));
+      renderRanking();
+    });
+  }
+
+  function renderRanking(){
+    const container=document.getElementById("ranking");
+    container.innerHTML="";
+    // 難易度ごとのフィルター
+    const filtered=recordsArray.filter(r=>r.size===gridSize);
+
+    if(currentTab==="overall"){
+      const top5=filtered.slice().sort((a,b)=>a.time-b.time).slice(0,5);
+      top5.forEach((r,i)=>container.innerHTML+=`<div class="record-list">${i+1}位 ${r.time}秒 ${r.nickname} (${r.grade} ${r.gender})</div>`);
+    }else if(currentTab==="grade"){
+      ["1年","2年"].forEach(gr=>{
+        container.innerHTML+=`<b>◆${gr}</b><br>`;
+        const arr=filtered.filter(r=>r.grade===gr).sort((a,b)=>a.time-b.time).slice(0,5);
+        arr.forEach((r,i)=>container.innerHTML+=`<div class="record-list">${i+1}位 ${r.time}秒 ${r.nickname} (${r.gender})</div>`);
+      });
+    }else if(currentTab==="gender"){
+      ["男子","女子"].forEach(g=>{
+        container.innerHTML+=`<b>◆${g}</b><br>`;
+        const arr=filtered.filter(r=>r.gender===g).sort((a,b)=>a.time-b.time).slice(0,5);
+        arr.forEach((r,i)=>container.innerHTML+=`<div class="record-list">${i+1}位 ${r.time}秒 ${r.nickname} (${r.grade})</div>`);
+      });
+    }else if(currentTab==="all"){
+      const arr=filtered.slice().sort((a,b)=>a.date-b.date);
+      arr.forEach((r,i)=>container.innerHTML+=`<div class="record-list">${i+1}位 ${r.time}秒 ${r.nickname} (${r.grade} ${r.gender})</div>`);
+    }
+  }
+
+  // ===== グローバルに出す =====
+  window.submitRecord=submitRecord;
+  window.resetGrid=resetGrid;
+  window.startTimer=startTimer;
+  window.stopTimer=stopTimer;
+  window.switchTab=switchTab;
+
+  // 初期化
+  resetGrid();
+  loadRecords();
+
+</script>
