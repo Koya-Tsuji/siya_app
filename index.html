@@ -25,7 +25,7 @@
 
   <div id="controls">
     <label for="size">難易度:</label>
-    <select id="size" onchange="resetGrid()">
+    <select id="size" onchange="resetGrid(); renderRanking();">
       <option value="4">4x4</option>
       <option value="5" selected>5x5</option>
       <option value="6">6x6</option>
@@ -170,7 +170,7 @@
       const gender=document.getElementById("gender").value;
       const grade=document.getElementById("grade").value;
       if(!nickname){ alert("ニックネームを入力してください"); return; }
-      const record={ nickname, gender, grade, time: parseFloat(lastElapsed), size:gridSize, date:Date.now() };
+      const record={ nickname, gender, grade, time: parseFloat(lastElapsed), size:parseInt(document.getElementById("size").value), date:Date.now() };
       push(ref(db,"records"),record);
       document.getElementById("formOverlay").style.display="none";
       document.getElementById("nickname").value="";
@@ -201,8 +201,11 @@
       const container=document.getElementById("ranking");
       container.innerHTML="";
 
+      // select の値を取得して難易度を決める
+      const currentSize = parseInt(document.getElementById("size").value);
+
       // 難易度ごとに絞り込み
-      const filtered = recordsArray.filter(r => r.size === gridSize);
+      const filtered = recordsArray.filter(r => r.size === currentSize);
 
       if(currentTab==="overall"){
         const top5 = filtered.slice().sort((a,b)=>a.time-b.time).slice(0,5);
