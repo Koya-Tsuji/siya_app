@@ -7,8 +7,8 @@
   <style>
     body { font-family: sans-serif; text-align: center; margin: 10px; }
     #controls { margin-bottom: 10px; }
-    #grid { display: grid; gap: 5px; justify-content: center; margin: 10px auto; max-width: 95vw; }
-    .cell { display: flex; align-items: center; justify-content: center; background: #f0f0f0; border: 1px solid #ccc; font-size: 20px; font-weight: bold; cursor: pointer; }
+    #grid { display: grid; gap: 5px; justify-content: center; margin: 10px auto; width: 95vw; max-width: 600px; }
+    .cell { display: flex; align-items: center; justify-content: center; background: #f0f0f0; border: 1px solid #ccc; font-weight: bold; cursor: pointer; }
     #timer { font-size: 18px; margin: 10px; }
     #ranking { margin-top: 15px; text-align: left; display: inline-block; width: 95%; max-width: 500px; }
     .tab-btn { margin: 3px; padding: 5px 10px; cursor: pointer; border: 1px solid #aaa; border-radius: 5px; background: #eee; }
@@ -104,8 +104,7 @@
       const grid=document.getElementById("grid");
       grid.innerHTML="";
       grid.style.display="grid";
-      grid.style.gridTemplateColumns=`repeat(${gridSize}, 1fr)`; // 幅均等
-      grid.style.gridAutoRows=`minmax(40px, 1fr)`; // 高さ自動調整
+      grid.style.gridTemplateColumns=`repeat(${gridSize}, 1fr)`; 
       currentNumber=1;
       stopTimer();
       document.getElementById("timer").textContent="経過時間: 0.0 秒";
@@ -119,14 +118,19 @@
       grid.innerHTML="";
       const numbers=generateNumbers(gridSize*gridSize);
       currentNumber=1;
+      const cellSize=Math.floor((grid.clientWidth - (gridSize-1)*5)/gridSize); // セル幅計算
+
       numbers.forEach(num=>{
         const cell=document.createElement("div");
         cell.className="cell";
         cell.textContent=num;
-        cell.style.fontSize=`${Math.floor(200/gridSize)}%`; // 列数に応じて文字サイズ調整
+        cell.style.width=`${cellSize}px`;
+        cell.style.height=`${cellSize}px`;
+        cell.style.fontSize=`${Math.floor(cellSize*0.5)}px`;
         cell.addEventListener("click",()=>checkNumber(cell,num));
         grid.appendChild(cell);
       });
+
       startTimer();
       isGameStarted=true;
     }
