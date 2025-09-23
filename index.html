@@ -102,23 +102,23 @@
     }
 
     function resetGrid(){
-      gridSize=parseInt(document.getElementById("size").value);
-      const grid=document.getElementById("grid");
-      grid.innerHTML="";
-      
-      // 横列固定＆行の高さ固定
+      gridSize = parseInt(document.getElementById("size").value);
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+
       grid.style.display="grid";
       grid.style.gridTemplateColumns = `repeat(${gridSize}, 60px)`;
       grid.style.gridAutoRows = `60px`;
 
-      const numbers = generateNumbers(gridSize*gridSize); // 縦横合わせて数字生成
+      const numbers = generateNumbers(gridSize*gridSize);
       currentNumber = 1;
 
       numbers.forEach(num=>{
         const cell = document.createElement("div");
         cell.className = "cell";
-        cell.textContent = num;
-        cell.addEventListener("click", ()=>checkNumber(cell,num));
+        cell.dataset.number = num; // 数字はdata属性に保存
+        cell.textContent = "";     // 最初は非表示
+        cell.addEventListener("click", ()=>checkNumber(cell, num));
         grid.appendChild(cell);
       });
 
@@ -132,7 +132,7 @@
         currentNumber++;
         if(currentNumber>gridSize*gridSize){
           stopTimer();
-          lastElapsed=((Date.now()-startTime)/1000).toFixed(1);
+          lastElapsed = ((Date.now()-startTime)/1000).toFixed(1);
           showForm();
         }
       } else {
@@ -142,11 +142,18 @@
 
     function startTimer(){
       if(timerInterval) clearInterval(timerInterval);
-      startTime=Date.now();
-      timerInterval=setInterval(()=>{
-        const elapsed=((Date.now()-startTime)/1000).toFixed(1);
-        document.getElementById("timer").textContent=`経過時間: ${elapsed} 秒`;
-      },100);
+
+      // 数字をセルに表示
+      document.querySelectorAll(".cell").forEach(cell=>{
+        cell.textContent = cell.dataset.number;
+        cell.style.background = "#f0f0f0"; // 背景リセット
+      });
+
+      startTime = Date.now();
+      timerInterval = setInterval(()=>{
+        const elapsed = ((Date.now()-startTime)/1000).toFixed(1);
+        document.getElementById("timer").textContent = `経過時間: ${elapsed} 秒`;
+      }, 100);
     }
 
     function stopTimer(){
